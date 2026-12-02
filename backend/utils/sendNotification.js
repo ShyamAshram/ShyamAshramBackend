@@ -1,3 +1,4 @@
+
 const { JWT } = require("google-auth-library");
 const fetch = require("node-fetch");
 require("dotenv").config();
@@ -22,29 +23,59 @@ async function getAccessToken() {
   return tokens.access_token;
 }
 
-async function sendNotification(token, notification) {
+async function sendNotification(tokens, notification) {
+  // Aceptar tanto un token como un arreglo de tokens.
+  const tokenList = Array.isArray(tokens) ? tokens : [tokens];
+
+  // Eliminar valores vacíos y duplicados.
+  const uniqueTokens = [...new Set(tokenList.filter(Boolean))];
+
+  if (uniqueTokens.length === 0) {
+    console.log("No hay tokens FCM para enviar la notificación.");
+    return [];
+  }
+
   const accessToken = await getAccessToken();
 
-  const res = await fetch(
-    `https://fcm.googleapis.com/v1/projects/${PROJECT_ID}/messages:send`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        message: {
-          token,
-          notification,
-        },
-      }),
-    }
+  const results = await Promise.all(
+    uniqueTokens.map(async (token) => {
+      const res = await fetch(
+        `https://fcm.googleapis.com/v1/projects/${PROJECT_ID}/messages:send`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            message: {
+              token,
+              notification,
+              webpush: {
+                notification: {
+                  title: notification.title,
+                  body: notification.body,
+                  icon: "/icons/icon-192.png",
+                },
+              },
+            },
+          }),
+        }
+      );
+
+      const data = await res.json();
+
+      console.log("Respuesta FCM:", res.status, data);
+
+      return {
+        success: res.ok,
+        token,
+        data,
+      };
+    })
   );
 
-  const data = await res.json();
-  console.log("Respuesta FCM:", data);
-  return data;
+  return results;
 }
 
 module.exports = { sendNotification };

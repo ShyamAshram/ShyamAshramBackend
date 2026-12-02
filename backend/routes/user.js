@@ -79,7 +79,24 @@ router.post("/save-fcm-token", async (req, res) => {
     res.status(500).json({ error: "Error al guardar token" });
   }
 });
+router.post("/save-web-fcm-token", async (req, res) => {
+  try {
+    const { userId, webFcmToken } = req.body;
 
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ error: "Usuario no encontrado" });
+    }
+
+    user.webFcmToken = webFcmToken;
+    await user.save();
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Error al guardar token web" });
+  }
+});
 router.get('/me', authenticateToken, async (req, res) => {
   try {
     const userId = req.user.id;
@@ -204,10 +221,13 @@ router.put('/:id', authenticateToken, isAdminOrProfesor,  async (req, res) => {
 
     if (plan !== undefined) {
       await createNotification( user._id,'Plan Actualizado', `Tu nuevo plan es ${plan}`);
-      await sendNotification(user.fcmToken, {
-        title: "Plan Actualizado",
-        body: `Tu nuevo plan es ${plan}`,
-      });
+      await sendNotification(
+        [user.fcmToken, user.webFcmToken],
+        {
+          title: "Plan Actualizado",
+          body: `Tu nuevo plan es ${plan}`,
+        }
+      );
     }
 
     

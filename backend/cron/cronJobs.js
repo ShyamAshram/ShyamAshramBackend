@@ -21,11 +21,14 @@ cron.schedule('0 9 * * *', async () => {
     // await sendPushNotification(user._id, message);
     // nuevo 
 
-      if (user.fcmToken) {
-        await sendNotification(user.fcmToken, {
+    if (user.fcmToken || user.webFcmToken) {
+      await sendNotification(
+        [user.fcmToken, user.webFcmToken],
+        {
           title: "Tu plan está por expirar",
           body: message,
-        });
+        }
+      );
     }
   });
 });

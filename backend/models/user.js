@@ -29,6 +29,10 @@ const userSchema = new mongoose.Schema({
   fcmToken: {
     type: String,
     default: null,
+  },
+  webFcmToken: {
+    type: String,
+    default: null,
   }
 });
 
